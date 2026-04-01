@@ -22,7 +22,6 @@ app.use(express.static(path.join(__dirname)));
 
 // ============================================
 // EMAIL — Nodemailer setup
-// Set SMTP credentials in your .env file
 // ============================================
 const transporter = nodemailer.createTransport({
   host:   process.env.SMTP_HOST   || 'smtp.gmail.com',
@@ -40,9 +39,42 @@ app.get('/api/health', (req, res) => {
 });
 
 // ============================================
+// GROQ — Chatbot proxy (keeps API key hidden)
+// ============================================
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { messages } = req.body;
+
+    if (!process.env.GROQ_API_KEY) {
+      return res.status(500).json({ error: 'GROQ_API_KEY not configured on server.' });
+    }
+
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages,
+        max_tokens: 300,
+        temperature: 0.7
+      })
+    });
+
+    const data = await response.json();
+    res.json(data);
+
+  } catch (err) {
+    console.error('Groq proxy error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
 // EMAIL HELPERS
 // ============================================
-
 function buildCustomerEmail(order) {
   const cur    = order.currency || 'SGD';
   const payLabels = { card: 'Visa / Mastercard', paynow: 'PayNow', nets: 'NETS' };
@@ -57,7 +89,7 @@ function buildCustomerEmail(order) {
   }).join('');
 
   const dateStr = new Date(order.date).toLocaleDateString('en-SG', { day:'numeric', month:'long', year:'numeric' });
-  const isPending = order.paymentMethod === 'paynow' || order.paymentMethod === 'nets';
+  const isPending = order.paymentMethod === 'paynow';
 
   return {
     subject: `Your Ceylon Roots order is confirmed — ${order.orderRef}`,
@@ -67,14 +99,10 @@ function buildCustomerEmail(order) {
 <head><meta charset="UTF-8"/></head>
 <body style="margin:0;padding:0;background:#f5f0e8;font-family:'DM Sans',Arial,sans-serif;">
   <div style="max-width:600px;margin:40px auto;background:white;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(59,42,26,0.12);">
-
-    <!-- Header -->
     <div style="background:#2d4a2d;padding:36px 40px;text-align:center;">
       <div style="font-size:22px;font-weight:700;color:white;letter-spacing:-0.01em;">✦ Ceylon Roots</div>
       <div style="color:rgba(255,255,255,0.65);font-size:13px;margin-top:6px;">Authentic Sri Lankan Spices</div>
     </div>
-
-    <!-- Body -->
     <div style="padding:36px 40px;">
       <div style="font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#c8943a;margin-bottom:8px;">
         ${isPending ? 'ORDER RECEIVED' : 'ORDER CONFIRMED'}
@@ -89,7 +117,6 @@ function buildCustomerEmail(order) {
           : `Your order <strong>${order.orderRef}</strong> has been paid and is being prepared.`
         }
       </p>
-
       ${isPending ? `
       <div style="background:#faf7f2;border:1.5px dashed #ddd0b8;border-radius:14px;padding:20px 24px;margin-bottom:28px;">
         <div style="font-size:13px;font-weight:700;color:#2d4a2d;margin-bottom:6px;">⏳ Payment pending</div>
@@ -98,37 +125,31 @@ function buildCustomerEmail(order) {
           Once payment is received, we'll begin packing your spices right away.
         </p>
       </div>` : ''}
-
-      <!-- Order summary -->
       <div style="background:#faf7f2;border-radius:14px;padding:24px;margin-bottom:28px;">
         <div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9a7a5a;margin-bottom:14px;">
           Order summary — ${order.orderRef}
         </div>
-        <table style="width:100%;border-collapse:collapse;">
-          ${itemsHtml}
-        </table>
+        <table style="width:100%;border-collapse:collapse;">${itemsHtml}</table>
         <div style="margin-top:14px;padding-top:14px;border-top:1.5px solid #ddd0b8;">
           <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b4c2a;margin-bottom:6px;">
             <span>Subtotal</span><span>${cur} ${order.subtotal.toFixed(2)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:13px;color:#6b4c2a;margin-bottom:10px;">
-            <span>Shipping</span><span>${order.shipping === 0 ? 'Free' : cur + ' ' + order.shipping.toFixed(2)}</span>
+            <span>Shipping</span><span>${order.shippingCost === 0 ? 'Free' : cur + ' ' + order.shippingCost.toFixed(2)}</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;color:#3b2a1a;">
             <span>Total</span><span>${cur} ${order.total.toFixed(2)}</span>
           </div>
         </div>
       </div>
-
-      <!-- Shipping + payment info -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px;">
         <div style="background:#faf7f2;border-radius:12px;padding:16px 18px;">
           <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9a7a5a;margin-bottom:8px;">Ship to</div>
           <div style="font-size:13px;color:#3b2a1a;line-height:1.65;">
             ${order.customer.firstName} ${order.customer.lastName}<br>
-            ${order.shipping.address1}${order.shipping.address2 ? ', ' + order.shipping.address2 : ''}<br>
-            ${order.shipping.city} ${order.shipping.postal}<br>
-            ${order.shipping.country}
+            ${order.shippingAddress.address1}${order.shippingAddress.address2 ? ', ' + order.shippingAddress.address2 : ''}<br>
+            ${order.shippingAddress.city} ${order.shippingAddress.postal}<br>
+            ${order.shippingAddress.country}
           </div>
         </div>
         <div style="background:#faf7f2;border-radius:12px;padding:16px 18px;">
@@ -139,26 +160,19 @@ function buildCustomerEmail(order) {
           </div>
         </div>
       </div>
-
-      <!-- Delivery info -->
       <div style="text-align:center;padding:20px;background:rgba(45,74,45,0.06);border-radius:14px;margin-bottom:28px;">
         <div style="font-size:14px;font-weight:600;color:#2d4a2d;">📦 Estimated delivery</div>
         <div style="font-size:13px;color:#6b4c2a;margin-top:4px;">
           Singapore: <strong>3–5 business days</strong> &nbsp;|&nbsp; International: <strong>7–14 business days</strong>
         </div>
       </div>
-
       <p style="font-size:13px;color:#9a7a5a;text-align:center;line-height:1.7;margin:0;">
         Questions? Reply to this email or chat with us on
-        <a href="https://wa.me/6591234567" style="color:#2d4a2d;font-weight:600;">WhatsApp</a>.
+        <a href="https://wa.me/6587250726" style="color:#2d4a2d;font-weight:600;">WhatsApp</a>.
       </p>
     </div>
-
-    <!-- Footer -->
     <div style="background:#3b2a1a;padding:24px 40px;text-align:center;">
-      <div style="font-size:14px;color:rgba(255,255,255,0.5);">
-        © 2026 Ceylon Roots · Authentic Sri Lankan Spices
-      </div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.5);">© 2026 Ceylon Roots · Authentic Sri Lankan Spices</div>
     </div>
   </div>
 </body>
@@ -168,7 +182,7 @@ function buildCustomerEmail(order) {
 
 function buildOwnerEmail(order) {
   const cur = order.currency || 'SGD';
-  const payLabels = { card: 'Visa / Mastercard (Stripe)', paynow: 'PayNow — awaiting payment', nets: 'NETS — awaiting payment' };
+  const payLabels = { card: 'Visa / Mastercard (Stripe)', paynow: 'PayNow — awaiting payment' };
   const itemsList = order.items.map(i => `• ${i.name} × ${i.qty}`).join('\n');
   return {
     subject: `[New Order] ${order.orderRef} — ${cur} ${order.total.toFixed(2)} from ${order.customer.firstName} ${order.customer.lastName}`,
@@ -184,16 +198,16 @@ Items:
 ${itemsList}
 
 Subtotal:  ${cur} ${order.subtotal.toFixed(2)}
-Shipping:  ${order.shipping === 0 ? 'Free' : cur + ' ' + order.shipping.toFixed(2)}
+Shipping:  ${order.shippingCost === 0 ? 'Free' : cur + ' ' + order.shippingCost.toFixed(2)}
 Total:     ${cur} ${order.total.toFixed(2)}
 
 Payment: ${payLabels[order.paymentMethod] || order.paymentMethod}
 ${order.stripePaymentId ? 'Stripe ID: ' + order.stripePaymentId : ''}
 
 Ship to:
-${order.shipping.address1}${order.shipping.address2 ? ', ' + order.shipping.address2 : ''}
-${order.shipping.city} ${order.shipping.postal}
-${order.shipping.country}
+${order.shippingAddress.address1}${order.shippingAddress.address2 ? ', ' + order.shippingAddress.address2 : ''}
+${order.shippingAddress.city} ${order.shippingAddress.postal}
+${order.shippingAddress.country}
 
 ${order.notes ? 'Notes: ' + order.notes : ''}
     `.trim()
@@ -202,12 +216,10 @@ ${order.notes ? 'Notes: ' + order.notes : ''}
 
 async function sendOrderEmails(order) {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.log('⚠️  SMTP not configured — skipping email notifications. Add SMTP_USER and SMTP_PASS to .env');
+    console.log('⚠️  SMTP not configured — skipping email notifications.');
     return;
   }
-
   try {
-    // 1. Customer confirmation email
     const customerMail = buildCustomerEmail(order);
     await transporter.sendMail({
       from: `"Ceylon Roots" <${process.env.SMTP_USER}>`,
@@ -217,7 +229,6 @@ async function sendOrderEmails(order) {
     });
     console.log(`📧 Customer email sent to ${order.customer.email}`);
 
-    // 2. Store owner notification
     const ownerMail = buildOwnerEmail(order);
     await transporter.sendMail({
       from:    `"Ceylon Roots Orders" <${process.env.SMTP_USER}>`,
@@ -226,9 +237,7 @@ async function sendOrderEmails(order) {
       text:    ownerMail.text,
     });
     console.log(`📧 Owner notification sent`);
-
   } catch (err) {
-    // Don't crash the order — email is best-effort
     console.error('❌ Email send error:', err.message);
   }
 }
@@ -277,11 +286,16 @@ app.post('/api/save-order', async (req, res) => {
     await conn.beginTransaction();
 
     const {
-      customer, shipping, items,
-      currency, subtotal, shipping: shippingCost,
+      customer, shipping, shippingAddress, items,
+      currency, subtotal, shippingCost,
       total, paymentMethod, stripePaymentId,
-      orderRef, notes, date
+      id, orderRef, notes, date
     } = req.body;
+
+    // Support both field name versions
+    const ref     = id || orderRef || ('CR-' + Date.now());
+    const shipAddr = shippingAddress || shipping || {};
+    const shipCost = shippingCost !== undefined ? shippingCost : 0;
 
     // 1. Save or update customer
     const [existing] = await conn.query(
@@ -297,9 +311,9 @@ app.post('/api/save-order', async (req, res) => {
           address1=?, address2=?, city=?, postal_code=?, country=?
          WHERE id=?`,
         [
-          customer.firstName, customer.lastName, customer.phone,
-          shipping.address1, shipping.address2 || '',
-          shipping.city, shipping.postal, shipping.country,
+          customer.firstName, customer.lastName, customer.phone || '',
+          shipAddr.address1 || '', shipAddr.address2 || '',
+          shipAddr.city || '', shipAddr.postal || '', shipAddr.country || '',
           customerId
         ]
       );
@@ -309,9 +323,9 @@ app.post('/api/save-order', async (req, res) => {
           (first_name, last_name, email, phone, address1, address2, city, postal_code, country)
          VALUES (?,?,?,?,?,?,?,?,?)`,
         [
-          customer.firstName, customer.lastName, customer.email, customer.phone,
-          shipping.address1, shipping.address2 || '',
-          shipping.city, shipping.postal, shipping.country
+          customer.firstName, customer.lastName, customer.email, customer.phone || '',
+          shipAddr.address1 || '', shipAddr.address2 || '',
+          shipAddr.city || '', shipAddr.postal || '', shipAddr.country || ''
         ]
       );
       customerId = result.insertId;
@@ -324,8 +338,8 @@ app.post('/api/save-order', async (req, res) => {
          payment_method, stripe_payment_id, status, notes)
        VALUES (?,?,?,?,?,?,?,?,?,?)`,
       [
-        orderRef, customerId, currency,
-        subtotal, shippingCost, total,
+        ref, customerId, currency,
+        subtotal, shipCost, total,
         paymentMethod, stripePaymentId || null,
         paymentMethod === 'card' ? 'paid' : 'awaiting_payment',
         notes || ''
@@ -357,16 +371,18 @@ app.post('/api/save-order', async (req, res) => {
     );
 
     await conn.commit();
-    console.log(`✅ Order saved: ${orderRef} | ${customer.firstName} ${customer.lastName} | ${currency} ${total}`);
+    console.log(`✅ Order saved: ${ref} | ${customer.firstName} ${customer.lastName} | ${currency} ${total}`);
 
     // 5. Send email notifications (non-blocking)
     sendOrderEmails({
-      orderRef, date, customer, shipping, items,
-      currency, subtotal, shipping: shippingCost, total,
+      orderRef: ref, date, customer,
+      shippingAddress: shipAddr,
+      items, currency, subtotal,
+      shippingCost: shipCost, total,
       paymentMethod, stripePaymentId, notes
     });
 
-    res.json({ success: true, orderId, orderRef });
+    res.json({ success: true, orderId, orderRef: ref });
 
   } catch (err) {
     await conn.rollback();
@@ -387,19 +403,15 @@ app.post('/api/auth/register', async (req, res) => {
     if (!firstName || !lastName || !email || !password) {
       return res.status(400).json({ error: 'All required fields must be filled in.' });
     }
-
     if (password.length < 8) {
       return res.status(400).json({ error: 'Password must be at least 8 characters.' });
     }
 
-    // Check if email already registered
     const [existing] = await db.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
     if (existing.length > 0) {
       return res.status(409).json({ error: 'An account with this email already exists. Try signing in.' });
     }
 
-    // Hash password with SHA-256 + salt
-    // NOTE: For production, use bcrypt: npm install bcrypt
     const salt         = crypto.randomBytes(16).toString('hex');
     const passwordHash = crypto.createHash('sha256').update(password + salt).digest('hex');
 
@@ -410,11 +422,7 @@ app.post('/api/auth/register', async (req, res) => {
     );
 
     console.log(`✅ New user registered: ${email}`);
-
-    res.json({
-      success: true,
-      user: { id: result.insertId, firstName, lastName, email }
-    });
+    res.json({ success: true, user: { id: result.insertId, firstName, lastName, email } });
 
   } catch (err) {
     console.error('Register error:', err.message);
@@ -450,15 +458,9 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     console.log(`✅ User logged in: ${email}`);
-
     res.json({
       success: true,
-      user: {
-        id:        user.id,
-        firstName: user.first_name,
-        lastName:  user.last_name,
-        email:     user.email
-      }
+      user: { id: user.id, firstName: user.first_name, lastName: user.last_name, email: user.email }
     });
 
   } catch (err) {
