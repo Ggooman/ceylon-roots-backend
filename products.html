@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shop — Ceylon Roots</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── PAGE HEADER ── */
+    .shop-hero {
+      background: var(--cream);
+      padding: 2rem 3.5rem 2rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .shop-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(74,124,74,0.1) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 30%, rgba(200,148,58,0.08) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    .shop-hero-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+    .shop-hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      color: var(--brown-dark);
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+    .shop-hero h1 em { font-style: italic; color: var(--green-dark); }
+    .shop-hero p {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.02rem;
+      color: var(--text-mid);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.4rem 3.5rem;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 72px;
+      z-index: 50;
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .filter-tab {
+      padding: 0.45rem 1.1rem;
+      border-radius: 50px;
+      border: 1.5px solid var(--border);
+      background: none;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tab:hover, .filter-tab.active {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+      color: white;
+    }
+    .filter-right {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 0.82rem;
+      color: var(--text-light);
+    }
+    .sort-select {
+      padding: 0.45rem 1rem;
+      border-radius: 50px;
+      border: 1.5px solid var(--border);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      color: var(--text-mid);
+      background: white;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* ── PRODUCTS GRID ── */
+    .shop-main {
+      padding: 3rem 3.5rem 6rem;
+      background: var(--warm-white);
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 2rem;
+    }
+
+    /* ── PRODUCT CARD (shop page version) ── */
+    .shop-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.25,0.8,0.25,1), box-shadow 0.35s;
+      display: flex;
+      flex-direction: column;
+    }
+    .shop-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 24px 48px var(--shadow-lg);
+    }
+    .shop-card-img {
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4.5rem;
+      position: relative;
+    }
+    .shop-card-img .product-emoji {
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .shop-card:hover .product-emoji { transform: scale(1.18) rotate(-6deg); }
+
+    .badge-origin {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--green-dark);
+    }
+    .badge-bestseller {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: var(--gold);
+      color: white;
+      border-radius: 50px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .shop-card-body {
+      padding: 1.6rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .shop-card-body h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: var(--brown-dark);
+      margin-bottom: 0.4rem;
+    }
+    .shop-card-origin {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--green-mid);
+      margin-bottom: 0.6rem;
+    }
+    .shop-card-desc {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      color: var(--text-mid);
+      line-height: 1.55;
+      margin-bottom: 1rem;
+      flex: 1;
+    }
+
+    /* weight selector */
+    .weight-selector {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1.2rem;
+    }
+    .weight-btn {
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      border: 1.5px solid var(--border);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-mid);
+      cursor: pointer;
+      background: none;
+      transition: all 0.18s;
+    }
+    .weight-btn.active, .weight-btn:hover {
+      background: var(--green-dark);
+      border-color: var(--green-dark);
+      color: white;
+    }
+
+    .shop-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      gap: 0.8rem;
+    }
+    .price-tag {
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: var(--brown-dark);
+    }
+    .add-to-cart-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--green-dark);
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 50px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.18s;
+    }
+    .add-to-cart-btn:hover {
+      background: var(--green-mid);
+      transform: scale(1.04);
+    }
+    .add-to-cart-btn:active { transform: scale(0.97); }
+
+    /* ── QTY CONTROL ── */
+    .qty-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.2rem;
+    }
+    .qty-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+    .qty-control {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 50px;
+      overflow: hidden;
+    }
+    .qty-btn {
+      width: 28px; height: 28px;
+      background: none;
+      border: none;
+      font-size: 1rem;
+      cursor: pointer;
+      color: var(--brown-dark);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .qty-btn:hover { background: var(--cream); }
+    .qty-num {
+      width: 28px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--brown-dark);
+    }
+
+    /* ── TRUST STRIP ── */
+    .trust-strip {
+      background: var(--green-dark);
+      color: rgba(255,255,255,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3rem;
+      padding: 1.3rem 3.5rem;
+      flex-wrap: wrap;
+    }
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+    .trust-icon { font-size: 1.1rem; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 960px) {
+      .shop-hero { padding: 8rem 1.8rem 3rem; }
+      .filter-bar { padding: 1rem 1.8rem; top: 65px; }
+      .shop-main { padding: 2rem 1.8rem 5rem; }
+      .trust-strip { gap: 1.5rem; padding: 1.2rem 1.8rem; }
+    }
+    @media (max-width: 560px) {
+      .shop-grid { grid-template-columns: 1fr; }
+      .filter-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-logo">
+      <span class="logo-leaf">✦</span>
+      <span>Ceylon Roots</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="products.html" style="color:var(--green-dark)">Shop</a></li>
+      <li><a href="index.html#about">Our Story</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span class="currency-display" id="currencyDisplay">SGD</span>
+      <div id="navAuthArea"><a href="login.html" class="nav-signin-btn">Sign In</a></div>
+      <a href="checkout.html" class="cart-btn">
+        <span>🛒</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </a>
+      <a href="https://wa.me/6587250726" target="_blank" class="whatsapp-nav" title="Chat on WhatsApp">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </a>
+      <button class="hamburger" id="hamburger">☰</button>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="index.html#about">Our Story</a>
+    <a href="index.html#contact">Contact</a>
+    <a href="https://wa.me/6587250726" target="_blank">WhatsApp Us</a>
+    <a href="login.html" id="mobileSignIn">Sign In</a>
+  </div>
+
+  <!-- TRUST STRIP -->
+  <div class="trust-strip" style="margin-top:80px;">
+    <div class="trust-item"><span class="trust-icon">🌿</span> 100% Natural — No Additives</div>
+    <div class="trust-item"><span class="trust-icon">✈️</span> Free Shipping above SGD 50</div>
+    <div class="trust-item"><span class="trust-icon">↩️</span> 14-Day Returns</div>
+    <div class="trust-item"><span class="trust-icon">🔒</span> Secure Checkout</div>
+  </div>
+
+  <!-- SHOP HERO -->
+  <div class="shop-hero">
+    <span class="shop-hero-label">Our Collection</span>
+    <h1>Pure Spices, <em>Pure Origin</em></h1>
+    <p>Every spice sourced directly from trusted farms across Sri Lanka — nothing added, nothing removed.</p>
+  </div>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <div class="filter-tabs">
+      <button class="filter-tab active" onclick="filterProducts('all', this)">All Products</button>
+      <button class="filter-tab" onclick="filterProducts('spice', this)">Spices</button>
+      <button class="filter-tab" onclick="filterProducts('pepper', this)">Pepper</button>
+      <button class="filter-tab" onclick="filterProducts('tea', this)">Tea</button>
+    </div>
+    <div class="filter-right">
+      <span id="productCount">5 products</span>
+      <select class="sort-select" onchange="sortProducts(this.value)">
+        <option value="default">Sort: Featured</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div class="shop-main">
+    <div class="shop-grid" id="shopGrid">
+
+      <!-- Ceylon Cinnamon -->
+      <div class="shop-card" data-category="spice" data-price-sgd="16.90" data-price-usd="12.50" data-name="Ceylon Cinnamon" data-id="cinnamon" data-label="Ceylon Cinnamon">
+        <div class="shop-card-img cinnamon-bg">
+          <span class="badge-origin">Highlands, SL</span>
+          <span class="badge-bestseller">Bestseller</span>
+          <span class="product-emoji">🍂</span>
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-card-origin">Highland, Sri Lanka</div>
+          <h3>Ceylon Cinnamon</h3>
+          <p class="shop-card-desc">True cinnamon — delicate, sweet and complex. World's finest from the forests of Ceylon. Distinct from cassia with a softer, more nuanced flavour.</p>
+          <div class="weight-selector">
+            <button class="weight-btn active" data-sgd="16.90" data-usd="12.50">100g</button>
+            <button class="weight-btn"        data-sgd="36.90" data-usd="27.50">250g</button>
+            <button class="weight-btn"        data-sgd="64.90" data-usd="48.00">500g</button>
+          </div>
+          <div class="qty-row">
+            <span class="qty-label">Qty:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(this, -1)">−</button>
+              <span class="qty-num">1</span>
+              <button class="qty-btn" onclick="changeQty(this, 1)">+</button>
+            </div>
+          </div>
+          <div class="shop-card-footer">
+            <span class="price-tag">SGD 16.90</span>
+            <button class="add-to-cart-btn" onclick="handleAddToCart(this)">+ Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Black Pepper -->
+      <div class="shop-card" data-category="pepper" data-price-sgd="9.90" data-price-usd="7.30" data-name="Black Pepper" data-id="blackpepper" data-label="Black Pepper">
+        <div class="shop-card-img pepper-bg">
+          <span class="badge-origin">Southern, SL</span>
+          <span class="product-emoji">🌑</span>
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-card-origin">Southern Province, Sri Lanka</div>
+          <h3>Black Pepper</h3>
+          <p class="shop-card-desc">Bold and aromatic. Sun-dried Ceylonese black pepper with a deep, complex heat that elevates any dish from subtle to extraordinary.</p>
+          <div class="weight-selector">
+            <button class="weight-btn active" data-sgd="9.90"  data-usd="7.30">100g</button>
+            <button class="weight-btn"        data-sgd="21.90" data-usd="16.20">250g</button>
+            <button class="weight-btn"        data-sgd="38.90" data-usd="28.80">500g</button>
+          </div>
+          <div class="qty-row">
+            <span class="qty-label">Qty:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(this, -1)">−</button>
+              <span class="qty-num">1</span>
+              <button class="qty-btn" onclick="changeQty(this, 1)">+</button>
+            </div>
+          </div>
+          <div class="shop-card-footer">
+            <span class="price-tag">SGD 9.90</span>
+            <button class="add-to-cart-btn" onclick="handleAddToCart(this)">+ Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- White Pepper -->
+      <div class="shop-card" data-category="pepper" data-price-sgd="11.90" data-price-usd="8.80" data-name="White Pepper" data-id="whitepepper" data-label="White Pepper">
+        <div class="shop-card-img pepper-bg" style="background: linear-gradient(145deg, #f5f5f0, #e8e8e088, #c8c8c018);">
+          <span class="badge-origin">Southern, SL</span>
+          <span class="product-emoji">⚪</span>
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-card-origin">Southern Province, Sri Lanka</div>
+          <h3>White Pepper</h3>
+          <p class="shop-card-desc">Milder and earthier than black. Perfect for light-coloured dishes and delicate sauces where you want heat without the dark specks.</p>
+          <div class="weight-selector">
+            <button class="weight-btn active" data-sgd="11.90" data-usd="8.80">100g</button>
+            <button class="weight-btn"        data-sgd="26.90" data-usd="19.90">250g</button>
+            <button class="weight-btn"        data-sgd="47.90" data-usd="35.50">500g</button>
+          </div>
+          <div class="qty-row">
+            <span class="qty-label">Qty:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(this, -1)">−</button>
+              <span class="qty-num">1</span>
+              <button class="qty-btn" onclick="changeQty(this, 1)">+</button>
+            </div>
+          </div>
+          <div class="shop-card-footer">
+            <span class="price-tag">SGD 11.90</span>
+            <button class="add-to-cart-btn" onclick="handleAddToCart(this)">+ Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cardamom -->
+      <div class="shop-card" data-category="spice" data-price-sgd="14.90" data-price-usd="11.00" data-name="Cardamom" data-id="cardamom" data-label="Cardamom">
+        <div class="shop-card-img cardamom-bg">
+          <span class="badge-origin">Kandy, SL</span>
+          <span class="badge-bestseller">Premium</span>
+          <span class="product-emoji">🌿</span>
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-card-origin">Kandy, Sri Lanka</div>
+          <h3>Cardamom</h3>
+          <p class="shop-card-desc">Intensely aromatic pods from the hills of Kandy. Floral, citrusy and warm — the queen of spices used in both sweet and savoury cooking.</p>
+          <div class="weight-selector">
+            <button class="weight-btn active" data-sgd="14.90" data-usd="11.00">50g</button>
+            <button class="weight-btn"        data-sgd="26.90" data-usd="19.90">100g</button>
+            <button class="weight-btn"        data-sgd="58.90" data-usd="43.50">250g</button>
+          </div>
+          <div class="qty-row">
+            <span class="qty-label">Qty:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(this, -1)">−</button>
+              <span class="qty-num">1</span>
+              <button class="qty-btn" onclick="changeQty(this, 1)">+</button>
+            </div>
+          </div>
+          <div class="shop-card-footer">
+            <span class="price-tag">SGD 14.90</span>
+            <button class="add-to-cart-btn" onclick="handleAddToCart(this)">+ Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ceylon Tea -->
+      <div class="shop-card" data-category="tea" data-price-sgd="18.90" data-price-usd="14.00" data-name="Ceylon Tea" data-id="ceylontea" data-label="Ceylon Tea">
+        <div class="shop-card-img tea-bg">
+          <span class="badge-origin">Nuwara Eliya, SL</span>
+          <span class="product-emoji">🍵</span>
+        </div>
+        <div class="shop-card-body">
+          <div class="shop-card-origin">Nuwara Eliya, Sri Lanka</div>
+          <h3>Ceylon Tea</h3>
+          <p class="shop-card-desc">Bright, brisk and full-bodied. From the mist-covered mountains of Nuwara Eliya — the world's finest high-grown black tea, single-origin.</p>
+          <div class="weight-selector">
+            <button class="weight-btn active" data-sgd="18.90" data-usd="14.00">200g</button>
+            <button class="weight-btn"        data-sgd="34.90" data-usd="25.90">400g</button>
+            <button class="weight-btn"        data-sgd="74.90" data-usd="55.50">1kg</button>
+          </div>
+          <div class="qty-row">
+            <span class="qty-label">Qty:</span>
+            <div class="qty-control">
+              <button class="qty-btn" onclick="changeQty(this, -1)">−</button>
+              <span class="qty-num">1</span>
+              <button class="qty-btn" onclick="changeQty(this, 1)">+</button>
+            </div>
+          </div>
+          <div class="shop-card-footer">
+            <span class="price-tag">SGD 18.90</span>
+            <button class="add-to-cart-btn" onclick="handleAddToCart(this)">+ Add to Cart</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">✦ Ceylon Roots</div>
+      <p class="footer-tagline">Authentic spices from the heart of Sri Lanka</p>
+      <div class="footer-divider"></div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="products.html">Shop</a>
+        <a href="index.html#about">Our Story</a>
+        <a href="index.html#contact">FAQ</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy">© 2026 Ceylon Roots. All rights reserved.</span>
+        <a href="https://wa.me/6587250726" target="_blank" class="footer-wa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          WhatsApp Us
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- CHATBOT -->
+  <div class="chatbot-bubble" id="chatbotBubble" onclick="toggleChat()">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+  </div>
+  <div class="chatbot-window" id="chatbotWindow">
+    <div class="chat-header">
+      <div class="chat-title"><span class="chat-dot"></span><span>Ceylon Roots Assistant</span></div>
+      <button onclick="toggleChat()" class="chat-close">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg bot"><div class="msg-bubble">Hi! 👋 Ask me about our spices, prices, or shipping!</div></div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Ask something..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button onclick="sendMessage()" class="chat-send">➤</button>
+    </div>
+  </div>
+
+  <script src="js/currency.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // Navbar scroll
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // ── Weight selector — updates price when weight changes ──
+    function getCur() { return window.getCurrentCurrency ? window.getCurrentCurrency() : 'SGD'; }
+
+    function refreshCardPrice(cardBody) {
+      const active = cardBody.closest('.shop-card').querySelector('.weight-btn.active');
+      if (!active) return;
+      const price = getCur() === 'SGD' ? active.dataset.sgd : active.dataset.usd;
+      const tag   = cardBody.querySelector('.price-tag');
+      if (tag && price) tag.textContent = getCur() + ' ' + parseFloat(price).toFixed(2);
+    }
+
+    document.querySelectorAll('.weight-selector').forEach(sel => {
+      sel.querySelectorAll('.weight-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sel.querySelectorAll('.weight-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          refreshCardPrice(btn.closest('.shop-card-body'));
+        });
+      });
+    });
+
+    // Re-apply prices when currency switches
+    const _origPrices = window.updateProductPrices;
+    window.updateProductPrices = function() {
+      if (_origPrices) _origPrices();
+      document.querySelectorAll('.shop-card-body').forEach(refreshCardPrice);
+      const cur = getCur();
+      const cd = document.getElementById('currencyDisplay');
+      if (cd) cd.textContent = cur;
+    };
+
+    // Qty control
+    function changeQty(btn, delta) {
+      const numEl = btn.closest('.qty-control').querySelector('.qty-num');
+      numEl.textContent = Math.min(99, Math.max(1, parseInt(numEl.textContent) + delta));
+    }
+
+    // Add to cart — reads from active weight button
+    function handleAddToCart(btn) {
+      const card     = btn.closest('.shop-card');
+      const body     = btn.closest('.shop-card-body');
+      const active   = card.querySelector('.weight-btn.active');
+      const priceSGD = parseFloat(active.dataset.sgd);
+      const priceUSD = parseFloat(active.dataset.usd);
+      const weight   = active.textContent.trim();
+      const id       = card.dataset.id;
+      const label    = card.dataset.label;
+      const qty      = parseInt(body.querySelector('.qty-num').textContent);
+      addToCart(id + '_' + weight, label + ' (' + weight + ')', priceSGD, priceUSD, qty);
+      btn.textContent = '✓ Added!';
+      btn.style.background = 'var(--green-mid)';
+      setTimeout(() => { btn.textContent = '+ Add to Cart'; btn.style.background = ''; }, 1500);
+    }
+
+    // Filter
+    function filterProducts(cat, tabEl) {
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tabEl.classList.add('active');
+      const cards = document.querySelectorAll('.shop-card');
+      let count = 0;
+      cards.forEach(card => {
+        const show = cat === 'all' || card.dataset.category === cat;
+        card.style.display = show ? '' : 'none';
+        if (show) count++;
+      });
+      document.getElementById('productCount').textContent = count + ' product' + (count !== 1 ? 's' : '');
+    }
+
+    // Sort
+    function sortProducts(val) {
+      const grid = document.getElementById('shopGrid');
+      const cards = [...grid.querySelectorAll('.shop-card')];
+      cards.sort((a, b) => {
+        if (val === 'price-asc') return parseFloat(a.dataset.priceSgd) - parseFloat(b.dataset.priceSgd);
+        if (val === 'price-desc') return parseFloat(b.dataset.priceSgd) - parseFloat(a.dataset.priceSgd);
+        if (val === 'name') return a.dataset.name.localeCompare(b.dataset.name);
+        return 0;
+      });
+      cards.forEach(c => grid.appendChild(c));
+    }
+
+    // Currency update handled by weight selector logic above
+  </script>
+
+  <script>
+    // ── Auth state ──
+    (function() {
+      const raw  = localStorage.getItem('ceylonUser');
+      const area = document.getElementById('navAuthArea');
+      const mob  = document.getElementById('mobileSignIn');
+      if (!area) return;
+      if (raw) {
+        const u = JSON.parse(raw);
+        area.innerHTML = '<span class="nav-user-pill" onclick="crSignOut()" title="Click to sign out">'
+          + '&#128100; ' + u.firstName
+          + ' <span class="signout-hint">(sign out)</span></span>';
+        if (mob) { mob.textContent = 'Sign Out (' + u.firstName + ')'; mob.href = '#'; mob.onclick = function(e){ e.preventDefault(); crSignOut(); }; }
+      }
+    })();
+    function crSignOut() {
+      document.getElementById('signOutModal').style.display = 'flex';
+    }
+    function crSignOutConfirm() {
+      localStorage.removeItem('ceylonUser');
+      location.reload();
+    }
+    function crSignOutCancel() {
+      document.getElementById('signOutModal').style.display = 'none';
+    }
+  </script>
+  <!-- SIGN OUT CONFIRMATION MODAL -->
+  <div id="signOutModal" style="
+    display:none;
+    position:fixed;inset:0;
+    background:rgba(59,42,26,0.45);
+    z-index:9999;
+    align-items:center;
+    justify-content:center;
+  ">
+    <div style="
+      background:var(--warm-white,#faf7f2);
+      border:1px solid var(--border,#ddd0b8);
+      border-radius:22px;
+      padding:2.2rem 2.4rem;
+      max-width:380px;
+      width:90%;
+      text-align:center;
+      box-shadow:0 20px 60px rgba(59,42,26,0.2);
+      animation:soFadeIn 0.2s ease;
+    ">
+      <div style="font-size:2rem;margin-bottom:0.8rem;">👋</div>
+      <h3 style="
+        font-family:Playfair Display,serif;
+        font-size:1.35rem;
+        color:var(--brown-dark,#3b2a1a);
+        margin-bottom:0.6rem;
+        letter-spacing:-0.01em;
+      ">Sign out?</h3>
+      <p style="
+        font-family:Crimson Pro,serif;
+        font-size:1.05rem;
+        color:var(--text-mid,#5a4030);
+        margin-bottom:1.8rem;
+        line-height:1.6;
+      ">You will need to sign in again on your next visit.</p>
+      <div style="display:flex;gap:0.8rem;justify-content:center;">
+        <button onclick="crSignOutCancel()" style="
+          flex:1;
+          padding:0.75rem 1rem;
+          border-radius:50px;
+          border:1.5px solid var(--border,#ddd0b8);
+          background:none;
+          font-family:DM Sans,sans-serif;
+          font-size:0.92rem;
+          font-weight:600;
+          color:var(--text-mid,#5a4030);
+          cursor:pointer;
+          transition:background 0.2s;
+        " onmouseover="this.style.background='var(--cream,#f5f0e8)'" onmouseout="this.style.background='none'">Cancel</button>
+        <button onclick="crSignOutConfirm()" style="
+          flex:1;
+          padding:0.75rem 1rem;
+          border-radius:50px;
+          border:none;
+          background:var(--brown-dark,#3b2a1a);
+          color:white;
+          font-family:DM Sans,sans-serif;
+          font-size:0.92rem;
+          font-weight:600;
+          cursor:pointer;
+          transition:background 0.2s;
+        " onmouseover="this.style.background='var(--brown-mid,#6b4c2a)'" onmouseout="this.style.background='var(--brown-dark,#3b2a1a)'">Yes, sign out</button>
+      </div>
+    </div>
+  </div>
+  <style>@keyframes soFadeIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>
+</body>
+</html>

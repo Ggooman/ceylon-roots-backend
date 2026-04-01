@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Checkout — Ceylon Roots</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://js.stripe.com/v3/"></script>
+  <style>
+    .checkout-wrap {
+      min-height: 100vh;
+      background: var(--warm-white);
+      padding: 7rem 3.5rem 5rem;
+    }
+    .checkout-header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .checkout-header .section-label { display: block; margin-bottom: 0.5rem; }
+    .checkout-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      color: var(--brown-dark);
+      letter-spacing: -0.02em;
+    }
+    .checkout-header h1 em { font-style: italic; color: var(--green-dark); }
+
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 2.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    .checkout-form-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2.2rem;
+    }
+    .form-section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      color: var(--brown-dark);
+      margin-bottom: 1.4rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .form-section-title span { font-size: 1rem; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .form-row.full { grid-template-columns: 1fr; }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-mid);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 0.8rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--text-dark);
+      background: var(--warm-white);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 3px rgba(45,74,45,0.1);
+      background: white;
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group input::placeholder { color: var(--text-light); }
+
+    .stripe-card-element {
+      padding: 0.8rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--warm-white);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .stripe-card-element.focused {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 3px rgba(45,74,45,0.1);
+      background: white;
+    }
+
+    .payment-tabs {
+      display: flex;
+      gap: 0.6rem;
+      margin-bottom: 1.4rem;
+      flex-wrap: wrap;
+    }
+    .payment-tab {
+      flex: 1;
+      min-width: 100px;
+      padding: 0.7rem 0.8rem;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: white;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .payment-tab:hover { border-color: var(--green-dark); }
+    .payment-tab.active {
+      border-color: var(--green-dark);
+      background: rgba(45,74,45,0.06);
+    }
+    .payment-tab-icon { font-size: 1.3rem; display: block; margin-bottom: 0.2rem; }
+    .payment-tab-label { font-size: 0.75rem; font-weight: 600; color: var(--text-mid); }
+
+    .payment-panel { display: none; }
+    .payment-panel.active { display: block; }
+
+    .paynow-box {
+      background: var(--cream);
+      border: 1.5px dashed var(--border);
+      border-radius: 16px;
+      padding: 1.8rem;
+      text-align: center;
+    }
+    .paynow-qr {
+      width: 140px; height: 140px;
+      background: white;
+      border-radius: 12px;
+      margin: 0 auto 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--text-light);
+      border: 1px solid var(--border);
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .paynow-qr-icon { font-size: 2.5rem; }
+    .paynow-note {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1rem;
+      color: var(--text-mid);
+      line-height: 1.6;
+    }
+    .paynow-number {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--brown-dark);
+      letter-spacing: 0.05em;
+      display: block;
+      margin: 0.5rem 0;
+    }
+
+    .form-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.8rem 0;
+    }
+
+    .place-order-btn {
+      width: 100%;
+      padding: 1.1rem;
+      background: var(--green-dark);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.18s, box-shadow 0.2s;
+      margin-top: 1.4rem;
+      letter-spacing: 0.02em;
+    }
+    .place-order-btn:hover {
+      background: var(--green-mid);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(45,74,45,0.25);
+    }
+    .place-order-btn:disabled {
+      background: var(--border);
+      color: var(--text-light);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn-spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 0.5rem;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .secure-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      margin-top: 0.9rem;
+      font-size: 0.78rem;
+      color: var(--text-light);
+    }
+
+    .order-summary {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+      position: sticky;
+      top: 100px;
+    }
+    .summary-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      color: var(--brown-dark);
+      margin-bottom: 1.4rem;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-items { margin-bottom: 1.4rem; }
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-item:last-child { border-bottom: none; }
+    .summary-item-emoji {
+      width: 44px; height: 44px;
+      background: var(--cream);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+    .summary-item-info { flex: 1; }
+    .summary-item-name { font-weight: 600; font-size: 0.9rem; color: var(--brown-dark); }
+    .summary-item-qty { font-size: 0.78rem; color: var(--text-light); margin-top: 0.15rem; }
+    .summary-item-price { font-weight: 700; font-size: 0.9rem; color: var(--brown-dark); }
+    .summary-item-remove {
+      background: none;
+      border: none;
+      color: var(--text-light);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0.2rem;
+      transition: color 0.2s;
+    }
+    .summary-item-remove:hover { color: #c0392b; }
+
+    .summary-totals { margin-top: 0.5rem; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--text-mid);
+      padding: 0.4rem 0;
+    }
+    .summary-row.total {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--brown-dark);
+      border-top: 1.5px solid var(--border);
+      margin-top: 0.6rem;
+      padding-top: 0.8rem;
+    }
+    .free-shipping-note {
+      background: rgba(45,74,45,0.08);
+      border: 1px solid rgba(45,74,45,0.15);
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      font-size: 0.8rem;
+      color: var(--green-dark);
+      font-weight: 600;
+      margin-top: 1rem;
+      text-align: center;
+    }
+
+    .empty-cart-msg {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-light);
+    }
+    .empty-cart-msg .empty-icon { font-size: 3rem; margin-bottom: 0.8rem; }
+    .empty-cart-msg p { font-family: 'Crimson Pro', serif; font-size: 1.05rem; margin-bottom: 1rem; }
+
+    .form-error {
+      background: #fff3f3;
+      border: 1px solid #ffcaca;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      font-size: 0.84rem;
+      color: #c0392b;
+      margin-top: 0.8rem;
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      .checkout-wrap { padding: 6rem 1.5rem 4rem; }
+      .checkout-layout { grid-template-columns: 1fr; }
+      .order-summary { position: static; }
+    }
+    @media (max-width: 560px) {
+      .form-row { grid-template-columns: 1fr; }
+      .payment-tab-label { font-size: 0.7rem; }
+    }
+
+    /* ── Uniform navbar pills ── */
+    .nav-actions { gap: 0.6rem !important; }
+    .currency-display, .nav-signin-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 34px; padding: 0 0.9rem; border-radius: 50px;
+      font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em;
+      white-space: nowrap; box-sizing: border-box;
+    }
+    .currency-display { color: var(--brown-mid); background: var(--cream); border: 1.5px solid var(--border); }
+    .nav-signin-btn {
+      color: var(--green-dark); background: transparent;
+      border: 1.5px solid rgba(45,74,45,0.35); text-decoration: none;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-signin-btn:hover { background: var(--green-dark); color: white; border-color: var(--green-dark); }
+    .nav-user-pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      height: 34px; padding: 0 0.9rem; border-radius: 50px;
+      font-size: 0.82rem; font-weight: 600; color: var(--brown-mid);
+      background: var(--cream); border: 1.5px solid var(--border);
+      cursor: pointer; white-space: nowrap; transition: border-color 0.2s;
+    }
+    .nav-user-pill .so-hint { font-size: 0.7rem; opacity: 0.55; }
+    /* Sign-in banner */
+    .signin-banner {
+      max-width: 1100px; margin: 0 auto 1.5rem;
+      background: rgba(45,74,45,0.07); border: 1px solid rgba(45,74,45,0.18);
+      border-radius: 16px; padding: 1rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .signin-banner-text { font-size: 0.88rem; color: var(--green-dark); font-weight: 500; }
+    .signin-banner-text strong { font-weight: 700; }
+    .signin-banner-btns { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .sb-primary {
+      font-size: 0.82rem; font-weight: 600; background: var(--green-dark);
+      color: white; border: none; border-radius: 20px; padding: 0.38rem 1rem;
+      cursor: pointer; text-decoration: none; transition: background 0.2s;
+    }
+    .sb-primary:hover { background: var(--green-mid); }
+    .sb-ghost {
+      font-size: 0.82rem; font-weight: 500; background: none; color: var(--green-dark);
+      border: 1.5px solid rgba(45,74,45,0.3); border-radius: 20px; padding: 0.35rem 0.9rem;
+      cursor: pointer; text-decoration: none;
+    }
+    .sb-ghost:hover { background: rgba(45,74,45,0.08); }
+    .user-welcome-bar {
+      max-width: 1100px; margin: 0 auto 1.5rem;
+      background: rgba(45,74,45,0.07); border: 1px solid rgba(45,74,45,0.18);
+      border-radius: 16px; padding: 0.9rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .user-welcome-bar .wb-text { font-size: 0.88rem; color: var(--green-dark); font-weight: 500; }
+    .user-welcome-bar .wb-signout { font-size: 0.8rem; color: var(--text-light); cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-logo">
+      <span class="logo-leaf">✦</span>
+      <span>Ceylon Roots</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="products.html">Shop</a></li>
+      <li><a href="index.html#about">Our Story</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span class="currency-display" id="currencyDisplay">SGD</span>
+      <div id="navAuthArea"><a href="login.html" class="nav-signin-btn">Sign In</a></div>
+      <a href="checkout.html" class="cart-btn">
+        <span>🛒</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </a>
+      <a href="https://wa.me/6587250726" target="_blank" class="whatsapp-nav">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </a>
+      <button class="hamburger" id="hamburger">☰</button>
+    </div>
+  </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="index.html#about">Our Story</a>
+    <a href="index.html#contact">Contact</a>
+    <a href="login.html" id="mobileSignIn">Sign In</a>
+  </div>
+
+  <div class="checkout-wrap">
+    <div class="checkout-header">
+      <span class="section-label">Secure Checkout</span>
+      <h1>Complete Your <em>Order</em></h1>
+    </div>
+
+    <!-- Auth banners — shown by JS -->
+    <div id="signinBanner" style="display:none;">
+      <div class="signin-banner">
+        <div class="signin-banner-text"><strong>Have an account?</strong> Sign in to pre-fill your details and track orders.</div>
+        <div class="signin-banner-btns">
+          <a href="login.html?from=checkout" class="sb-primary">Sign In</a>
+          <a href="register.html?from=checkout" class="sb-ghost">Register</a>
+        </div>
+      </div>
+    </div>
+    <div id="userWelcomeBar" style="display:none;">
+      <div class="user-welcome-bar">
+        <span class="wb-text">👋 Welcome back, <strong id="welcomeName"></strong>! Details pre-filled below.</span>
+        <span class="wb-signout" onclick="crSignOut()">Sign out</span>
+      </div>
+    </div>
+
+    <div class="checkout-layout">
+
+      <!-- LEFT: FORM -->
+      <div>
+        <div class="checkout-form-box">
+
+          <!-- Contact -->
+          <div class="form-section-title"><span>📋</span> Contact Information</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>First Name</label>
+              <input type="text" id="firstName" placeholder="John" required />
+            </div>
+            <div class="form-group">
+              <label>Last Name</label>
+              <input type="text" id="lastName" placeholder="Doe" required />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="email" placeholder="you@example.com" required />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="phone" placeholder="+65 8725 0726" required />
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- Shipping -->
+          <div class="form-section-title"><span>📦</span> Shipping Address</div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Address Line 1</label>
+              <input type="text" id="address1" placeholder="123 Orchard Road" required />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Address Line 2 (Optional)</label>
+              <input type="text" id="address2" placeholder="Unit #04-12" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>City</label>
+              <input type="text" id="city" placeholder="Singapore" required />
+            </div>
+            <div class="form-group">
+              <label>Postal Code</label>
+              <input type="text" id="postal" placeholder="238858" required />
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Country</label>
+              <select id="country">
+                <option value="SG" selected>Singapore</option>
+                <option value="MY">Malaysia</option>
+                <option value="AU">Australia</option>
+                <option value="GB">United Kingdom</option>
+                <option value="US">United States</option>
+                <option value="CA">Canada</option>
+                <option value="DE">Germany</option>
+                <option value="FR">France</option>
+                <option value="JP">Japan</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row full">
+            <div class="form-group">
+              <label>Order Notes (Optional)</label>
+              <textarea id="orderNotes" placeholder="Any special instructions for your order..."></textarea>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- Payment -->
+          <div class="form-section-title"><span>💳</span> Payment Method</div>
+          <div class="payment-tabs">
+            <div class="payment-tab active" onclick="selectPayment('card', this)">
+              <span class="payment-tab-icon">💳</span>
+              <span class="payment-tab-label">Visa / Mastercard</span>
+            </div>
+            <div class="payment-tab" onclick="selectPayment('paynow', this)">
+              <span class="payment-tab-icon">📱</span>
+              <span class="payment-tab-label">PayNow</span>
+            </div>
+          </div>
+
+          <!-- Card panel -->
+          <div class="payment-panel active" id="panel-card">
+            <div class="form-group" style="margin-bottom:1rem;">
+              <label>Card Details</label>
+              <div class="stripe-card-element" id="cardElement"></div>
+            </div>
+          </div>
+
+          <!-- PayNow panel -->
+          <div class="payment-panel" id="panel-paynow">
+            <div class="paynow-box">
+              <img src="paynow-qr.jpeg" alt="PayNow QR Code" style="width:160px;height:160px;object-fit:contain;border-radius:12px;display:block;margin:0 auto 1rem;border:1px solid var(--border);" />
+              <p class="paynow-note">
+                Transfer to PayNow UEN / Mobile:<br>
+                <span class="paynow-number">+65 8725 0726</span>
+                Use your order total as the reference.<br>
+                We'll confirm your order within 1–2 hours.
+              </p>
+            </div>
+          </div>
+
+          <div class="form-error" id="formError"></div>
+
+          <button class="place-order-btn" id="placeOrderBtn" onclick="placeOrder()">
+            🔒 Place Order Securely
+          </button>
+          <div class="secure-note">🔒 SSL encrypted · Powered by Stripe</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: ORDER SUMMARY -->
+      <div class="order-summary">
+        <div class="summary-title">📋 Order Summary</div>
+        <div class="summary-items" id="summaryItems"></div>
+        <div class="summary-totals" id="summaryTotals"></div>
+        <div class="free-shipping-note" id="shippingNote"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">✦ Ceylon Roots</div>
+      <p class="footer-tagline">Authentic spices from the heart of Sri Lanka</p>
+      <div class="footer-divider"></div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="products.html">Shop</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy">© 2026 Ceylon Roots. All rights reserved.</span>
+        <a href="https://wa.me/6587250726" target="_blank" class="footer-wa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          WhatsApp Us
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/currency.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // ── STRIPE SETUP ──
+    const STRIPE_KEY = 'pk_test_51TGGhTJemW1yLsQu0UFXog8V0I1R806h4e5wRX71qufc9KCTOy26jgxTgkc5qqycoOy56lWxGIQ9IBiIoRVkulW400TXWZjhiy';
+    const stripe   = Stripe(STRIPE_KEY);
+    const elements = stripe.elements();
+
+    const cardElement = elements.create('card', {
+      hidePostalCode: true,
+      style: {
+        base: {
+          fontFamily: "'DM Sans', sans-serif",
+          fontSize: '15px',
+          color: '#2a1f0f',
+          '::placeholder': { color: '#9a7a5a' }
+        },
+        invalid: { color: '#e53e3e' }
+      }
+    });
+    cardElement.mount('#cardElement');
+    cardElement.on('focus', () => document.getElementById('cardElement').classList.add('focused'));
+    cardElement.on('blur',  () => document.getElementById('cardElement').classList.remove('focused'));
+
+    // ── PAYMENT TABS ──
+    let activePayment = 'card';
+    function selectPayment(type, tab) {
+      activePayment = type;
+      document.querySelectorAll('.payment-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.payment-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + type).classList.add('active');
+    }
+
+    // ── ORDER SUMMARY ──
+    const EMOJIS = {
+      cinnamon: '🍂', blackpepper: '🌑', whitepepper: '⚪', cardamom: '🌿', ceylontea: '🍵'
+    };
+
+    function renderSummary() {
+      const cart = getCart();
+      const cur  = window.getCurrentCurrency ? window.getCurrentCurrency() : 'SGD';
+      const itemsEl    = document.getElementById('summaryItems');
+      const totalsEl   = document.getElementById('summaryTotals');
+      const shippingEl = document.getElementById('shippingNote');
+
+      if (!cart.length) {
+        itemsEl.innerHTML = `<div class="empty-cart-msg">
+          <div class="empty-icon">🛒</div>
+          <p>Your cart is empty.</p>
+          <a href="products.html" class="btn-small">Browse Products →</a>
+        </div>`;
+        totalsEl.innerHTML = '';
+        shippingEl.textContent = '';
+        document.getElementById('placeOrderBtn').disabled = true;
+        return;
+      }
+
+      document.getElementById('placeOrderBtn').disabled = false;
+
+      itemsEl.innerHTML = cart.map(item => {
+        const price = cur === 'SGD' ? item.priceSGD : item.priceUSD;
+        return `<div class="summary-item">
+          <div class="summary-item-emoji">${EMOJIS[item.id] || '🌿'}</div>
+          <div class="summary-item-info">
+            <div class="summary-item-name">${item.name}</div>
+            <div class="summary-item-qty">Qty: ${item.qty}</div>
+          </div>
+          <div class="summary-item-price">${cur} ${(price * item.qty).toFixed(2)}</div>
+          <button class="summary-item-remove" onclick="removeItem('${item.id}')" title="Remove">✕</button>
+        </div>`;
+      }).join('');
+
+      const subtotal  = getCartTotal(cur);
+      const threshold = cur === 'SGD' ? 50 : 37;
+      const shipping  = subtotal >= threshold ? 0 : (cur === 'SGD' ? 4.90 : 8.00);
+      const total     = subtotal + shipping;
+
+      totalsEl.innerHTML = `
+        <div class="summary-row"><span>Subtotal</span><span>${cur} ${subtotal.toFixed(2)}</span></div>
+        <div class="summary-row"><span>Shipping</span><span>${shipping === 0 ? '🎉 Free' : cur + ' ' + shipping.toFixed(2)}</span></div>
+        <div class="summary-row total"><span>Total</span><span>${cur} ${total.toFixed(2)}</span></div>
+      `;
+
+      shippingEl.textContent = subtotal < threshold
+        ? `Spend ${cur} ${(threshold - subtotal).toFixed(2)} more for free shipping! 🚚`
+        : '🎉 Free shipping applied!';
+      shippingEl.style.display = 'block';
+    }
+
+    function removeItem(id) { removeFromCart(id); renderSummary(); }
+
+    // ── FORM VALIDATION ──
+    function validateForm() {
+      const required = ['firstName','lastName','email','phone','address1','city','postal'];
+      for (const id of required) {
+        const el = document.getElementById(id);
+        if (!el || !el.value.trim()) { if (el) el.focus(); return `Please fill in the ${id} field.`; }
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById('email').value))
+        return 'Please enter a valid email address.';
+      return null;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('formError');
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function hideError() { document.getElementById('formError').style.display = 'none'; }
+
+    // ── SAVE ORDER TO MYSQL ──
+    async function saveOrderToDB(order, stripePaymentId) {
+      try {
+        const res = await fetch('/api/save-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...order, stripePaymentId })
+        });
+        const data = await res.json();
+        if (!data.success) console.error('DB save error:', data.error);
+      } catch (err) {
+        console.error('Could not save order to database:', err.message);
+        // Don't block — payment already succeeded
+      }
+    }
+
+    // ── PLACE ORDER ──
+    async function placeOrder() {
+      const error = validateForm();
+      if (error) { showError(error); return; }
+      hideError();
+
+      const btn = document.getElementById('placeOrderBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span> Processing...';
+
+      const cart       = getCart();
+      const cur        = window.getCurrentCurrency ? window.getCurrentCurrency() : 'SGD';
+      const subtotal   = getCartTotal(cur);
+      const threshold2 = cur === 'SGD' ? 50 : 37;
+      const shipping   = subtotal >= threshold2 ? 0 : (cur === 'SGD' ? 4.90 : 8.00);
+      const total      = subtotal + shipping;
+
+      const customerName  = `${document.getElementById('firstName').value} ${document.getElementById('lastName').value}`;
+      const customerEmail = document.getElementById('email').value;
+
+      const order = {
+        id: 'CR-' + Date.now(),
+        date: new Date().toISOString(),
+        customer: {
+          firstName: document.getElementById('firstName').value,
+          lastName:  document.getElementById('lastName').value,
+          email:     customerEmail,
+          phone:     document.getElementById('phone').value,
+        },
+        shippingAddress: {
+          address1: document.getElementById('address1').value,
+          address2: document.getElementById('address2').value || '',
+          city:     document.getElementById('city').value,
+          postal:   document.getElementById('postal').value,
+          country:  document.getElementById('country').value,
+        },
+        notes:         document.getElementById('orderNotes').value || '',
+        items:         cart,
+        paymentMethod: activePayment,
+        currency:      cur,
+        subtotal, shippingCost: shipping, total,
+        status: 'pending'
+      };
+
+      // ── PayNow: show transfer confirmation modal first ──
+      if (activePayment === 'paynow') {
+        // Store order temporarily, show modal asking user to confirm they paid
+        window._pendingPayNowOrder = order;
+        btn.disabled = false;
+        btn.innerHTML = '🔒 Place Order Securely';
+        document.getElementById('payNowConfirmModal').style.display = 'flex';
+        // Update modal with correct total
+        document.getElementById('payNowTotal').textContent = cur + ' ' + total.toFixed(2);
+        return;
+      }
+
+      // ── Card: Stripe → MySQL → confirmation ──
+      try {
+        // Step 1: Create PaymentIntent on server
+        const piRes = await fetch('/api/create-payment-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: total, currency: cur,
+            customerName, customerEmail,
+            orderItems: cart.map(i => `${i.name} x${i.qty}`)
+          })
+        });
+        const piData = await piRes.json();
+        if (!piRes.ok || piData.error) throw new Error(piData.error || 'Payment server error.');
+
+        // Step 2: Confirm card with Stripe
+        const result = await stripe.confirmCardPayment(piData.clientSecret, {
+          payment_method: {
+            card: cardElement,
+            billing_details: {
+              name: customerName, email: customerEmail,
+              phone: document.getElementById('phone').value,
+              address: {
+                line1:       document.getElementById('address1').value,
+                city:        document.getElementById('city').value,
+                postal_code: document.getElementById('postal').value,
+                country:     document.getElementById('country').value
+              }
+            }
+          }
+        });
+
+        if (result.error) throw new Error(result.error.message);
+
+        // Step 3: Success → save to MySQL → redirect
+        if (result.paymentIntent.status === 'succeeded') {
+          order.status          = 'paid';
+          order.stripePaymentId = result.paymentIntent.id;
+          await saveOrderToDB(order, result.paymentIntent.id);
+          localStorage.setItem('ceylonLastOrder', JSON.stringify(order));
+          localStorage.removeItem('ceylonCart');
+          window.location.href = 'order-confirmation.html';
+        }
+
+      } catch (err) {
+        showError('Payment failed: ' + err.message);
+        btn.disabled = false;
+        btn.innerHTML = '🔒 Place Order Securely';
+      }
+    }
+
+    // ── INIT ──
+    window.addEventListener('scroll', () => {
+      const nav = document.getElementById('navbar');
+      if (nav) nav.classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // ── Save phone to user profile whenever it changes ──
+    function savePhoneToProfile(phone) {
+      const raw = localStorage.getItem('ceylonUser');
+      if (raw && phone && phone.trim()) {
+        const u = JSON.parse(raw);
+        u.phone = phone.trim();
+        localStorage.setItem('ceylonUser', JSON.stringify(u));
+      }
+    }
+
+    const phoneEl = document.getElementById('phone');
+    if (phoneEl) {
+      phoneEl.addEventListener('blur',  function() { savePhoneToProfile(this.value); });
+      phoneEl.addEventListener('input', function() { savePhoneToProfile(this.value); });
+    }
+
+    setTimeout(renderSummary, 400);
+    const _orig = window.updateProductPrices;
+    window.updateProductPrices = function() { if (_orig) _orig(); renderSummary(); };
+  </script>
+
+  <script>
+    // ── Auth state (navbar) ──
+    (function() {
+      const raw  = localStorage.getItem('ceylonUser');
+      const area = document.getElementById('navAuthArea');
+      const mob  = document.getElementById('mobileSignIn');
+      if (!area) return;
+      if (raw) {
+        const u = JSON.parse(raw);
+        area.innerHTML = '<span class="nav-user-pill" onclick="crSignOut()" title="Sign out">&#128100; ' + u.firstName + ' <span class="so-hint">(sign out)</span></span>';
+        if (mob) {
+          mob.textContent = 'Sign Out (' + u.firstName + ')';
+          mob.href = '#';
+          mob.onclick = function(e) { e.preventDefault(); crSignOut(); };
+        }
+      }
+    })();
+
+    function crSignOut() {
+      document.getElementById('signOutModal').style.display = 'flex';
+    }
+    function crSignOutConfirm() {
+      localStorage.removeItem('ceylonUser');
+      location.reload();
+    }
+    function crSignOutCancel() {
+      document.getElementById('signOutModal').style.display = 'none';
+    }
+
+    // ── Checkout: show banner or prefill ──
+    (function() {
+      const raw = localStorage.getItem('ceylonUser');
+      const sb  = document.getElementById('signinBanner');
+      const wb  = document.getElementById('userWelcomeBar');
+      const wn  = document.getElementById('welcomeName');
+      if (raw) {
+        const u = JSON.parse(raw);
+        if (wb) wb.style.display = 'block';
+        if (wn) wn.textContent   = u.firstName;
+        const sv = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+        sv('firstName', u.firstName);
+        sv('lastName',  u.lastName);
+        sv('email',     u.email);
+        sv('phone',     u.phone);
+        document.addEventListener('DOMContentLoaded', function() {
+          sv('firstName', u.firstName);
+          sv('lastName',  u.lastName);
+          sv('email',     u.email);
+          sv('phone',     u.phone);
+        });
+      } else {
+        if (sb) sb.style.display = 'block';
+      }
+    })();
+  </script>
+
+  <!-- PAYNOW TRANSFER CONFIRMATION MODAL -->
+  <div id="payNowConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(59,42,26,0.45);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:var(--warm-white,#faf7f2);border:1px solid var(--border,#ddd0b8);border-radius:22px;padding:2.2rem 2.4rem;max-width:420px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(59,42,26,0.2);animation:soFadeIn 0.2s ease;">
+      <div style="font-size:2rem;margin-bottom:0.8rem;">📱</div>
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--brown-dark,#3b2a1a);margin-bottom:0.5rem;">Have you completed your PayNow transfer?</h3>
+      <p style="font-family:'Crimson Pro',serif;font-size:1rem;color:var(--text-mid,#5a4030);line-height:1.65;margin-bottom:0.6rem;">Please transfer <strong id="payNowTotal" style="color:var(--brown-dark,#3b2a1a);"></strong> to:</p>
+      <img src="paynow-qr.jpeg" alt="PayNow QR" style="width:130px;height:130px;object-fit:contain;border-radius:10px;display:block;margin:0 auto 0.8rem;border:1px solid var(--border,#ddd0b8);" />
+      <div style="background:var(--cream,#f5f0e8);border-radius:12px;padding:0.9rem 1.2rem;margin-bottom:1.4rem;">
+        <div style="font-family:'DM Sans',sans-serif;font-size:1.1rem;font-weight:700;color:var(--brown-dark,#3b2a1a);letter-spacing:0.04em;">+65 8725 0726</div>
+        <div style="font-size:0.8rem;color:var(--text-light,#9a7a5a);margin-top:0.25rem;">Use your order total as the reference</div>
+      </div>
+      <p style="font-family:'Crimson Pro',serif;font-size:0.92rem;color:var(--text-light,#9a7a5a);margin-bottom:1.6rem;line-height:1.5;">Only click "Yes, I've paid" after your transfer is complete. We will verify and confirm your order within 1–2 hours.</p>
+      <div style="display:flex;gap:0.8rem;justify-content:center;">
+        <button onclick="document.getElementById('payNowConfirmModal').style.display='none'" style="flex:1;padding:0.75rem 1rem;border-radius:50px;border:1.5px solid var(--border,#ddd0b8);background:none;font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;color:var(--text-mid,#5a4030);cursor:pointer;">Not yet</button>
+        <button onclick="confirmPayNow()" style="flex:1;padding:0.75rem 1rem;border-radius:50px;border:none;background:var(--green-dark,#2d4a2d);color:white;font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;cursor:pointer;">Yes, I've paid ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function confirmPayNow() {
+      document.getElementById('payNowConfirmModal').style.display = 'none';
+      const order = window._pendingPayNowOrder;
+      if (!order) return;
+      order.status = 'awaiting_payment';
+      await saveOrderToDB(order, null);
+      localStorage.setItem('ceylonLastOrder', JSON.stringify(order));
+      localStorage.removeItem('ceylonCart');
+      window.location.href = 'order-confirmation.html';
+    }
+  </script>
+
+  <!-- SIGN OUT MODAL -->
+  <div id="signOutModal" style="display:none;position:fixed;inset:0;background:rgba(59,42,26,0.45);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:var(--warm-white,#faf7f2);border:1px solid var(--border,#ddd0b8);border-radius:22px;padding:2.2rem 2.4rem;max-width:380px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(59,42,26,0.2);animation:soFadeIn 0.2s ease;">
+      <div style="font-size:2rem;margin-bottom:0.8rem;">👋</div>
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.35rem;color:var(--brown-dark,#3b2a1a);margin-bottom:0.6rem;">Sign out?</h3>
+      <p style="font-family:'Crimson Pro',serif;font-size:1.05rem;color:var(--text-mid,#5a4030);margin-bottom:1.8rem;line-height:1.6;">You will need to sign in again on your next visit.</p>
+      <div style="display:flex;gap:0.8rem;justify-content:center;">
+        <button onclick="crSignOutCancel()" style="flex:1;padding:0.75rem 1rem;border-radius:50px;border:1.5px solid var(--border,#ddd0b8);background:none;font-family:'DM Sans',sans-serif;font-size:0.92rem;font-weight:600;color:var(--text-mid,#5a4030);cursor:pointer;">Cancel</button>
+        <button onclick="crSignOutConfirm()" style="flex:1;padding:0.75rem 1rem;border-radius:50px;border:none;background:var(--brown-dark,#3b2a1a);color:white;font-family:'DM Sans',sans-serif;font-size:0.92rem;font-weight:600;cursor:pointer;">Yes, sign out</button>
+      </div>
+    </div>
+  </div>
+  <style>@keyframes soFadeIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}</style>
+</body>
+</html>

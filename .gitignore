@@ -1,0 +1,13 @@
+# ============================================
+# CEYLON ROOTS — .gitignore
+# ============================================
+
+# Environment variables — NEVER upload these!
+.env
+
+# Node modules — reinstall with npm install
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db

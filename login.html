@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — Ceylon Roots</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    body { background: var(--cream); }
+
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7rem 1.5rem 4rem;
+    }
+
+    .auth-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 3rem 2.8rem;
+      width: 100%;
+      max-width: 460px;
+      box-shadow: 0 20px 60px var(--shadow-lg);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .auth-logo-mark {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: var(--green-dark);
+      letter-spacing: 0.04em;
+    }
+
+    .auth-logo-mark span { color: var(--gold); }
+
+    .auth-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: var(--brown-dark);
+      text-align: center;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-title em { font-style: italic; color: var(--green-dark); }
+
+    .auth-subtitle {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.05rem;
+      color: var(--text-mid);
+      text-align: center;
+      margin-bottom: 2.2rem;
+      line-height: 1.65;
+    }
+
+    .auth-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 0 2rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .form-group label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-mid);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .form-group input {
+      padding: 0.85rem 1.1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.93rem;
+      color: var(--text-dark);
+      background: var(--warm-white);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--green-dark);
+      box-shadow: 0 0 0 3px rgba(45,74,45,0.1);
+      background: white;
+    }
+
+    .form-group input::placeholder { color: var(--text-light); }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input { padding-right: 3rem; width: 100%; }
+
+    .toggle-pw {
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-light);
+      font-size: 1rem;
+      padding: 0;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+
+    .toggle-pw:hover { color: var(--brown-mid); }
+
+    .forgot-link {
+      display: block;
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--green-dark);
+      text-decoration: none;
+      margin-top: -0.5rem;
+      margin-bottom: 1.4rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .forgot-link:hover { color: var(--green-mid); }
+
+    .auth-error {
+      background: rgba(200, 60, 60, 0.08);
+      border: 1px solid rgba(200, 60, 60, 0.2);
+      color: #a33030;
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+      margin-bottom: 1.2rem;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .auth-success {
+      background: rgba(45, 74, 45, 0.08);
+      border: 1px solid rgba(45, 74, 45, 0.2);
+      color: var(--green-dark);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.86rem;
+      margin-bottom: 1.2rem;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .auth-btn {
+      width: 100%;
+      padding: 1rem;
+      background: var(--green-dark);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.18s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-btn:hover {
+      background: var(--green-mid);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(45,74,45,0.25);
+    }
+
+    .auth-btn:disabled {
+      background: var(--border);
+      color: var(--text-light);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-spinner {
+      display: inline-block;
+      width: 15px; height: 15px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .auth-separator {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .auth-separator span {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .auth-separator p {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .guest-btn {
+      width: 100%;
+      padding: 0.9rem;
+      background: transparent;
+      color: var(--brown-mid);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      margin-bottom: 1.8rem;
+    }
+
+    .guest-btn:hover {
+      background: var(--cream);
+      border-color: var(--brown-mid);
+      color: var(--brown-dark);
+    }
+
+    .auth-footer {
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-mid);
+    }
+
+    .auth-footer a {
+      color: var(--green-dark);
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .auth-footer a:hover { color: var(--green-mid); }
+
+    .back-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      margin-top: 1.5rem;
+      font-size: 0.84rem;
+      color: var(--text-light);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .back-link:hover { color: var(--brown-mid); }
+
+    /* Guest checkout info banner */
+    .checkout-prompt {
+      background: rgba(45,74,45,0.07);
+      border: 1px solid rgba(45,74,45,0.15);
+      border-radius: 16px;
+      padding: 1.1rem 1.3rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .checkout-prompt-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+
+    .checkout-prompt-text {
+      font-size: 0.86rem;
+      color: var(--green-dark);
+      line-height: 1.55;
+    }
+
+    .checkout-prompt-text strong { font-weight: 600; display: block; margin-bottom: 0.15rem; }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-logo">
+      <span class="logo-leaf">✦</span>
+      <span>Ceylon Roots</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="products.html">Shop</a></li>
+      <li><a href="index.html#about">Our Story</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="checkout.html" class="cart-btn">
+        <span>🛒</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </a>
+      <button class="hamburger" id="hamburger">☰</button>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU -->
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a>
+    <a href="products.html">Shop</a>
+    <a href="index.html#about">Our Story</a>
+    <a href="index.html#contact">Contact</a>
+  </div>
+
+  <div class="auth-page">
+    <div class="auth-card">
+
+      <div class="auth-logo">
+        <div class="auth-logo-mark">✦ Ceylon Roots</div>
+      </div>
+
+      <!-- Shown only when redirected from checkout -->
+      <div class="checkout-prompt" id="checkoutPrompt" style="display:none;">
+        <div class="checkout-prompt-icon">🛒</div>
+        <div class="checkout-prompt-text">
+          <strong>Almost there!</strong>
+          Sign in to continue to checkout, or proceed as a guest below.
+        </div>
+      </div>
+
+      <h1 class="auth-title">Welcome <em>back</em></h1>
+      <p class="auth-subtitle">Sign in to track your orders and save your details for next time.</p>
+      <div class="auth-divider"></div>
+
+      <div class="auth-error" id="authError"></div>
+      <div class="auth-success" id="authSuccess"></div>
+
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="password" placeholder="Your password" autocomplete="current-password" />
+          <button class="toggle-pw" type="button" onclick="togglePassword('password', this)" title="Show/hide password">👁</button>
+        </div>
+      </div>
+
+      <a href="#" class="forgot-link" onclick="forgotPassword(event)">Forgot your password?</a>
+
+      <button class="auth-btn" id="loginBtn" onclick="handleLogin()">Sign In</button>
+
+      <div class="auth-separator">
+        <span></span><p>or continue without an account</p><span></span>
+      </div>
+
+      <button class="guest-btn" onclick="continueAsGuest()">Continue as Guest →</button>
+
+      <div class="auth-footer">
+        Don't have an account? <a href="register.html">Create one — it's free</a>
+      </div>
+
+      <a href="index.html" class="back-link">← Back to home</a>
+    </div>
+  </div>
+
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // Show checkout prompt if redirected from checkout
+    const fromCheckout = new URLSearchParams(window.location.search).get('from') === 'checkout';
+    if (fromCheckout) {
+      document.getElementById('checkoutPrompt').style.display = 'flex';
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('authError');
+      el.textContent = msg;
+      el.style.display = 'block';
+      document.getElementById('authSuccess').style.display = 'none';
+    }
+
+    function showSuccess(msg) {
+      const el = document.getElementById('authSuccess');
+      el.textContent = msg;
+      el.style.display = 'block';
+      document.getElementById('authError').style.display = 'none';
+    }
+
+    function togglePassword(id, btn) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    }
+
+    async function handleLogin() {
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn      = document.getElementById('loginBtn');
+
+      if (!email || !password) {
+        showError('Please enter your email and password.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span> Signing in...';
+
+      try {
+        const res  = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          showError(data.error || 'Invalid email or password. Please try again.');
+          btn.disabled = false;
+          btn.textContent = 'Sign In';
+          return;
+        }
+
+        // Save session to localStorage
+        localStorage.setItem('ceylonUser', JSON.stringify({
+          id: data.user.id,
+          firstName: data.user.firstName,
+          lastName: data.user.lastName,
+          email: data.user.email
+        }));
+
+        showSuccess('Welcome back, ' + data.user.firstName + '! Redirecting...');
+
+        setTimeout(() => {
+          window.location.href = fromCheckout ? 'checkout.html' : 'index.html';
+        }, 1000);
+
+      } catch (err) {
+        showError('Something went wrong. Please try again.');
+        btn.disabled = false;
+        btn.textContent = 'Sign In';
+      }
+    }
+
+    function continueAsGuest() {
+      localStorage.removeItem('ceylonUser');
+      window.location.href = fromCheckout ? 'checkout.html' : 'index.html';
+    }
+
+    function forgotPassword(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      if (!email) {
+        showError('Please enter your email address first, then click "Forgot password".');
+        return;
+      }
+      showSuccess('If an account exists for ' + email + ', a reset link has been sent. Check your inbox.');
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    // Navbar scroll
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // Redirect if already logged in
+    const existingUser = localStorage.getItem('ceylonUser');
+    if (existingUser) {
+      window.location.href = fromCheckout ? 'checkout.html' : 'index.html';
+    }
+  </script>
+</body>
+</html>

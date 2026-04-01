@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Order Confirmed — Ceylon Roots</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    body { background: var(--cream); }
+
+    .confirm-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8rem 2rem 5rem;
+    }
+
+    /* ── SUCCESS ANIMATION ── */
+    .success-circle {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--green-dark), #1e3420);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 16px 40px rgba(45,74,45,0.3);
+      animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.4); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .confirm-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.8rem;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .confirm-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      color: var(--brown-dark);
+      letter-spacing: -0.02em;
+      text-align: center;
+      margin-bottom: 0.8rem;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+    .confirm-title em { font-style: italic; color: var(--green-dark); }
+
+    .confirm-subtitle {
+      font-family: 'Crimson Pro', serif;
+      font-size: 1.18rem;
+      color: var(--text-mid);
+      text-align: center;
+      max-width: 480px;
+      line-height: 1.7;
+      margin-bottom: 2.5rem;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── ORDER CARD ── */
+    .order-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.2rem;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 2rem;
+      box-shadow: 0 12px 40px var(--shadow);
+      animation: fadeUp 0.6s 0.5s ease both;
+    }
+
+    .order-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+    .order-id {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--brown-dark);
+      font-weight: 700;
+    }
+    .order-id span {
+      font-family: 'DM Sans', monospace;
+      font-size: 0.85rem;
+      color: var(--green-dark);
+      background: rgba(45,74,45,0.08);
+      padding: 0.2rem 0.7rem;
+      border-radius: 50px;
+    }
+    .order-status-badge {
+      background: rgba(45,74,45,0.1);
+      color: var(--green-dark);
+      border: 1px solid rgba(45,74,45,0.2);
+      border-radius: 50px;
+      padding: 0.3rem 1rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Items list */
+    .order-items { margin-bottom: 1.5rem; }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .order-item:last-child { border-bottom: none; }
+    .order-item-emoji {
+      width: 46px; height: 46px;
+      background: var(--cream);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .order-item-info { flex: 1; }
+    .order-item-name { font-weight: 600; font-size: 0.92rem; color: var(--brown-dark); }
+    .order-item-qty  { font-size: 0.78rem; color: var(--text-light); margin-top: 0.1rem; }
+    .order-item-price { font-weight: 700; font-size: 0.92rem; color: var(--brown-dark); }
+
+    /* Totals */
+    .order-totals {
+      background: var(--cream);
+      border-radius: 14px;
+      padding: 1.2rem 1.4rem;
+      margin-bottom: 1.4rem;
+    }
+    .order-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--text-mid);
+      padding: 0.3rem 0;
+    }
+    .order-total-row.grand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--brown-dark);
+      border-top: 1.5px solid var(--border);
+      margin-top: 0.5rem;
+      padding-top: 0.7rem;
+    }
+
+    /* Info grid */
+    .order-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .order-info-block {
+      background: var(--cream);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+    }
+    .order-info-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-light);
+      margin-bottom: 0.4rem;
+    }
+    .order-info-value {
+      font-size: 0.88rem;
+      color: var(--brown-dark);
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    /* ── ACTIONS ── */
+    .confirm-actions {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.6s 0.6s ease both;
+    }
+
+    .whatsapp-confirm-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      background: #25d366;
+      color: white;
+      text-decoration: none;
+      padding: 0.9rem 1.8rem;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .whatsapp-confirm-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(37,211,102,0.35);
+    }
+
+    /* ── TIMELINE ── */
+    .delivery-timeline {
+      width: 100%;
+      max-width: 600px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      animation: fadeUp 0.6s 0.7s ease both;
+    }
+    .timeline-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--brown-dark);
+      margin-bottom: 1.5rem;
+    }
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .timeline-step {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+    }
+    .timeline-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .timeline-dot {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+    .timeline-dot.done { background: var(--green-dark); color: white; }
+    .timeline-dot.pending { background: var(--cream); border: 2px solid var(--border); color: var(--text-light); }
+    .timeline-line {
+      width: 2px;
+      flex: 1;
+      min-height: 28px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+    .timeline-content { padding: 0.1rem 0 1.4rem; }
+    .timeline-step-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--brown-dark);
+      margin-bottom: 0.2rem;
+    }
+    .timeline-step-desc {
+      font-size: 0.8rem;
+      color: var(--text-light);
+      line-height: 1.5;
+    }
+
+    /* ── CONTINUE SHOPPING ── */
+    .continue-link {
+      font-size: 0.9rem;
+      color: var(--text-mid);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+      animation: fadeUp 0.6s 0.8s ease both;
+    }
+    .continue-link:hover { color: var(--green-dark); }
+
+    @media (max-width: 560px) {
+      .confirm-page { padding: 7rem 1.2rem 4rem; }
+      .order-card { padding: 1.5rem; }
+      .order-info-grid { grid-template-columns: 1fr; }
+      .confirm-actions { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-logo">
+      <span class="logo-leaf">✦</span>
+      <span>Ceylon Roots</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="products.html">Shop</a></li>
+      <li><a href="index.html#about">Our Story</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <span class="currency-display" id="currencyDisplay">SGD</span>
+      <a href="checkout.html" class="cart-btn">
+        <span>🛒</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </a>
+      <button class="hamburger" id="hamburger">☰</button>
+    </div>
+  </nav>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">Home</a>
+    <a href="products.html">Shop</a>
+  </div>
+
+  <div class="confirm-page">
+
+    <div class="success-circle">✓</div>
+    <div class="confirm-badge">Order Confirmed</div>
+    <h1 class="confirm-title">Thank you for your <em>Order!</em></h1>
+    <p class="confirm-subtitle">Your spices are being prepared with care. You'll receive a confirmation on WhatsApp shortly.</p>
+
+    <!-- ORDER CARD -->
+    <div class="order-card" id="orderCard">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="confirm-actions">
+      <a id="whatsappBtn" href="#" target="_blank" class="whatsapp-confirm-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Send Order via WhatsApp
+      </a>
+      <a href="products.html" class="btn-ghost">Continue Shopping →</a>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="delivery-timeline">
+      <div class="timeline-title">📦 What happens next?</div>
+      <div class="timeline">
+        <div class="timeline-step">
+          <div class="timeline-left">
+            <div class="timeline-dot done">✓</div>
+            <div class="timeline-line"></div>
+          </div>
+          <div class="timeline-content">
+            <div class="timeline-step-title">Order Placed</div>
+            <div class="timeline-step-desc">Your order has been received and is being reviewed.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-left">
+            <div class="timeline-dot pending">2</div>
+            <div class="timeline-line"></div>
+          </div>
+          <div class="timeline-content">
+            <div class="timeline-step-title">WhatsApp Confirmation</div>
+            <div class="timeline-step-desc">We'll send you a WhatsApp message to confirm your order within 1–2 hours.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-left">
+            <div class="timeline-dot pending">3</div>
+            <div class="timeline-line"></div>
+          </div>
+          <div class="timeline-content">
+            <div class="timeline-step-title">Packed & Dispatched</div>
+            <div class="timeline-step-desc">Your spices are hand-packed and handed to our courier partner.</div>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <div class="timeline-left">
+            <div class="timeline-dot pending">4</div>
+          </div>
+          <div class="timeline-content">
+            <div class="timeline-step-title">Delivered to You</div>
+            <div class="timeline-step-desc">Singapore: 3–5 business days. International: 7–14 business days.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <a href="products.html" class="continue-link">← Back to Shop</a>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">✦ Ceylon Roots</div>
+      <p class="footer-tagline">Authentic spices from the heart of Sri Lanka</p>
+      <div class="footer-divider"></div>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="products.html">Shop</a>
+        <a href="checkout.html">Checkout</a>
+      </div>
+      <div class="footer-bottom">
+        <span class="footer-copy">© 2026 Ceylon Roots. All rights reserved.</span>
+        <a href="https://wa.me/6591234567" target="_blank" class="footer-wa">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          WhatsApp Us
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/currency.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    const EMOJIS = {
+      cinnamon: '🍂', blackpepper: '🌑', whitepepper: '⚪', cardamom: '🌿', ceylontea: '🍵'
+    };
+
+    function renderOrderCard() {
+      const raw = localStorage.getItem('ceylonLastOrder');
+      const card = document.getElementById('orderCard');
+
+      if (!raw) {
+        card.innerHTML = `<p style="text-align:center;color:var(--text-light);font-family:'Crimson Pro',serif;font-size:1.05rem;">
+          No order found. <a href="products.html" style="color:var(--green-dark)">Browse our products →</a></p>`;
+        return;
+      }
+
+      const order = JSON.parse(raw);
+      const cur = order.currency || 'SGD';
+      const paymentLabels = { card: '💳 Visa / Mastercard', paynow: '📱 PayNow', nets: '🏧 NETS' };
+      const dateStr = new Date(order.date).toLocaleDateString('en-SG', { day:'numeric', month:'long', year:'numeric' });
+
+      const itemsHTML = order.items.map(item => {
+        const price = cur === 'SGD' ? item.priceSGD : item.priceUSD;
+        const emoji = EMOJIS[item.id] || '🌿';
+        return `<div class="order-item">
+          <div class="order-item-emoji">${emoji}</div>
+          <div class="order-item-info">
+            <div class="order-item-name">${item.name}</div>
+            <div class="order-item-qty">Qty: ${item.qty}</div>
+          </div>
+          <div class="order-item-price">${cur} ${(price * item.qty).toFixed(2)}</div>
+        </div>`;
+      }).join('');
+
+      card.innerHTML = `
+        <div class="order-card-header">
+          <div class="order-id">Order <span>${order.id || order.orderRef || '—'}</span></div>
+          <div class="order-status-badge">✓ Confirmed</div>
+        </div>
+
+        <div class="order-items">${itemsHTML}</div>
+
+        <div class="order-totals">
+          <div class="order-total-row"><span>Subtotal</span><span>${cur} ${order.subtotal.toFixed(2)}</span></div>
+          <div class="order-total-row"><span>Shipping</span><span>${order.shippingCost === 0 ? '🎉 Free' : cur + ' ' + (order.shippingCost || 0).toFixed(2)}</span></div>
+          <div class="order-total-row grand"><span>Total Paid</span><span>${cur} ${order.total.toFixed(2)}</span></div>
+        </div>
+
+        <div class="order-info-grid">
+          <div class="order-info-block">
+            <div class="order-info-label">Customer</div>
+            <div class="order-info-value">${order.customer.firstName} ${order.customer.lastName}<br>${order.customer.email}<br>${order.customer.phone}</div>
+          </div>
+          <div class="order-info-block">
+            <div class="order-info-label">Ship To</div>
+            <div class="order-info-value">${order.shippingAddress.address1}${order.shippingAddress.address2 ? ', ' + order.shippingAddress.address2 : ''}<br>${order.shippingAddress.city} ${order.shippingAddress.postal}<br>${order.shippingAddress.country}</div>
+          </div>
+          <div class="order-info-block">
+            <div class="order-info-label">Payment</div>
+            <div class="order-info-value">${paymentLabels[order.paymentMethod] || order.paymentMethod}</div>
+          </div>
+          <div class="order-info-block">
+            <div class="order-info-label">Order Date</div>
+            <div class="order-info-value">${dateStr}</div>
+          </div>
+        </div>
+        ${order.notes ? `<div class="order-info-block" style="margin-top:0.2rem;">
+          <div class="order-info-label">Notes</div>
+          <div class="order-info-value">${order.notes}</div>
+        </div>` : ''}
+      `;
+
+      // Build WhatsApp message
+      const itemsList = order.items.map(i =>
+        `• ${i.name} x${i.qty} (${cur} ${(cur === 'SGD' ? i.priceSGD : i.priceUSD) * i.qty})`
+      ).join('\n');
+
+      const waMsg = encodeURIComponent(
+        `Hi Ceylon Roots! 🌿\n\n` +
+        `*New Order: ${order.id || order.orderRef}*\n` +
+        `Date: ${dateStr}\n\n` +
+        `*Items:*\n${itemsList}\n\n` +
+        `*Total: ${cur} ${order.total.toFixed(2)}*\n` +
+        `Payment: ${paymentLabels[order.paymentMethod]}\n\n` +
+        `*Deliver to:*\n${order.customer.firstName} ${order.customer.lastName}\n` +
+        `${order.shippingAddress.address1}${order.shippingAddress.address2 ? ', ' + order.shippingAddress.address2 : ''}, ` +
+        `${order.shippingAddress.city} ${order.shippingAddress.postal}, ${order.shippingAddress.country}\n` +
+        `📞 ${order.customer.phone}\n\n` +
+        `Please confirm my order. Thank you!`
+      );
+
+      document.getElementById('whatsappBtn').href = `https://wa.me/6591234567?text=${waMsg}`;
+    }
+
+    window.addEventListener('scroll', () => {
+      document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    renderOrderCard();
+  </script>
+</body>
+</html>
